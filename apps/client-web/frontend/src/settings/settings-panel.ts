@@ -1229,6 +1229,9 @@ async function initSummaryLlmConfig(): Promise<void> {
 }
 
 export function initSettings(): void {
+  // Initialize VoiceSpace panel
+  import('../settings/spaces-panel').then(m => m.initSpacesPanel()).catch(() => {});
+
   settingsBtn?.addEventListener('click', () => {
     settingsOverlay?.classList.add('open');
     renderBotSettingsTabs();

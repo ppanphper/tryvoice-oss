@@ -110,6 +110,7 @@ class FeishuMirrorChannel:
         bot_id: str,
         account_id: str,
         session: aiohttp.ClientSession,
+        thread_id: str = "",
     ) -> tuple[bool, str]:
         app_id, app_secret = self._resolve_credentials(bot_id, account_id)
         if not app_id or not app_secret:

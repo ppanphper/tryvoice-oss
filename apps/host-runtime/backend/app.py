@@ -186,6 +186,11 @@ async def lifespan(app):
     mirror_mgr = mirror.init(_history_store)
     mirror.init_inbound()
 
+    # Initialize VoiceSpace registry
+    from backend.space import registry as space_registry
+
+    space_registry.init()
+
     # Initialize route modules that need the store
     from backend.routes import history as routes_history
     from backend.routes import misc as routes_misc
@@ -328,6 +333,7 @@ from backend.routes.claude_sessions import router as claude_sessions_router  # n
 from backend.routes.history import router as history_router  # noqa: E402
 from backend.routes.misc import router as misc_router  # noqa: E402
 from backend.routes.settings import router as settings_router  # noqa: E402
+from backend.routes.spaces import router as spaces_router  # noqa: E402
 from backend.routes.static import router as static_router  # noqa: E402
 from backend.routes.tts import router as tts_router  # noqa: E402
 from backend.routes.wakeword import router as wakeword_router  # noqa: E402
@@ -342,6 +348,7 @@ app.include_router(auth_router)
 app.include_router(ws_router)
 app.include_router(claude_sessions_router)
 app.include_router(claude_slot_router)
+app.include_router(spaces_router)
 # Static router last (has catch-all paths)
 app.include_router(static_router)
 

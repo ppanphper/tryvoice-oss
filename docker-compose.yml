@@ -1,9 +1,8 @@
-version: "3.9"
 services:
   tryvoice:
     build: .
     ports:
-      - "7860:7860"
+      - "${PORT:-7860}:7860"
     volumes:
       - tryvoice-data:/data
     environment:
@@ -25,6 +24,8 @@ services:
       - LLM_TEMPERATURE=${LLM_TEMPERATURE:-}
       - LLM_MAX_HISTORY=${LLM_MAX_HISTORY:-}
       - LLM_TIMEOUT=${LLM_TIMEOUT:-}
+      # Telegram mirror (VoiceSpace auto-discovery uses bot token)
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
       # Logging
       - SERVER_LOG_LEVEL=${SERVER_LOG_LEVEL:-INFO}
       - SERVER_LOG_FORMAT=${SERVER_LOG_FORMAT:-text}

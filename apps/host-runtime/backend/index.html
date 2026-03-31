@@ -148,6 +148,7 @@
       <button type="button" class="settings-nav-item active" data-settings-tab="interaction">交互方式</button>
       <button type="button" class="settings-nav-item" data-settings-tab="voice">语音与播报</button>
       <button type="button" class="settings-nav-item" data-settings-tab="bot">Bot 配置</button>
+      <button type="button" class="settings-nav-item" data-settings-tab="spaces">Space 管理</button>
       <button type="button" class="settings-nav-item" data-settings-tab="appearance">外观</button>
       <button type="button" class="settings-nav-item" data-settings-tab="history">语音历史</button>
       <button type="button" class="settings-nav-item" data-settings-tab="advanced">高级</button>
@@ -321,6 +322,22 @@
           <div id="bot-settings-tabs"></div>
         </div>
         <div id="bot-settings-panel"></div>
+      </div>
+    </details>
+
+    <!-- Group: VoiceSpace management -->
+    <details class="settings-group" id="settings-tab-spaces">
+      <summary class="settings-group-header">Space 管理</summary>
+      <div class="settings-group-body">
+        <div class="setting-item setting-item-pad">
+          <p style="margin:0 0 8px;color:var(--text-secondary);font-size:13px;">
+            VoiceSpace 将 Telegram 群组 Topic / 私聊映射为独立的语音上下文。
+            点击「发现会话」从 Gateway 自动拉取可用的 Telegram 会话。
+          </p>
+          <button id="spaces-discover-btn" class="btn-primary" style="margin-bottom:12px;">发现会话</button>
+          <div id="spaces-discover-status" style="display:none;margin-bottom:8px;font-size:12px;color:var(--text-secondary);"></div>
+          <div id="spaces-list"></div>
+        </div>
       </div>
     </details>
 

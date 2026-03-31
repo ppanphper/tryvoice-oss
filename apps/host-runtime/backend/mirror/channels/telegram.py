@@ -79,6 +79,7 @@ class TelegramMirrorChannel:
         bot_id: str,
         account_id: str,
         session: aiohttp.ClientSession,
+        thread_id: str = "",
     ) -> tuple[bool, str]:
         token = self._resolve_token(bot_id, account_id)
         if not token:
@@ -87,7 +88,13 @@ class TelegramMirrorChannel:
             return False, msg
 
         url = f"https://api.telegram.org/bot{token}/sendMessage"
-        payload = {"chat_id": target, "text": text}
+        payload: dict[str, object] = {"chat_id": target, "text": text}
+        tid = (thread_id or "").strip()
+        if tid:
+            try:
+                payload["message_thread_id"] = int(tid)
+            except ValueError:
+                pass
         try:
             async with session.post(url, json=payload) as resp:
                 data = await resp.json()

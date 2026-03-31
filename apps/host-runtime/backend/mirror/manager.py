@@ -86,14 +86,20 @@ class MirrorManager:
         account_id: str,
         event_key: str,
         message_text: str,
+        thread_id: str = "",
     ) -> int:
         """Enqueue a message to all enabled mirror channels for this bot.
+
+        *thread_id* is forwarded to the outbox so the drain loop can pass it
+        to ``channel.send()`` (e.g. Telegram ``message_thread_id``).
 
         Returns the number of outbox rows inserted.
         """
         channels = self.resolve_bot_channels(bot_id, account_id)
         if not channels:
             return 0
+
+        tid = (thread_id or "").strip()
 
         inserted = 0
         for ch_id, target in channels:
@@ -104,6 +110,7 @@ class MirrorManager:
                 account_id=account_id,
                 target=target,
                 message_text=message_text,
+                thread_id=tid,
             )
             if ok:
                 inserted += 1
@@ -168,6 +175,7 @@ class MirrorManager:
                 bot_id=str(row["bot_id"]),
                 account_id=str(row["account_id"]),
                 session=http,
+                thread_id=str(row.get("thread_id") or ""),
             )
             outbox_id = int(row["outbox_id"])
             if ok:

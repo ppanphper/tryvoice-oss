@@ -185,6 +185,7 @@ class CanonicalHistoryStore:
                     account_id TEXT NOT NULL,
                     target TEXT NOT NULL,
                     message_text TEXT NOT NULL,
+                    thread_id TEXT NOT NULL DEFAULT '',
                     status TEXT NOT NULL DEFAULT 'pending',
                     retry_count INTEGER NOT NULL DEFAULT 0,
                     next_attempt_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
@@ -205,6 +206,7 @@ class CanonicalHistoryStore:
             self._ensure_adapter_config_id_column(cur)
             self._ensure_source_channel_column(cur)
             self._migrate_event_key_composite_pk(cur)
+            self._ensure_mirror_outbox_thread_id(cur)
             # Backfill once at startup so v2 reads and consistency checks are deterministic.
             self._backfill_v2_from_v1(cur)
             self._conn.commit()
@@ -315,6 +317,12 @@ class CanonicalHistoryStore:
             cols = {str(r["name"]) for r in cur.execute(f"PRAGMA table_info({table})").fetchall()}
             if "source_channel" not in cols:
                 cur.execute(f"ALTER TABLE {table} ADD COLUMN source_channel TEXT NOT NULL DEFAULT 'web'")
+
+    def _ensure_mirror_outbox_thread_id(self, cur: sqlite3.Cursor) -> None:
+        """Migration: add thread_id column to mirror_outbox for forum topic support."""
+        cols = {str(r["name"]) for r in cur.execute("PRAGMA table_info(mirror_outbox)").fetchall()}
+        if "thread_id" not in cols:
+            cur.execute("ALTER TABLE mirror_outbox ADD COLUMN thread_id TEXT NOT NULL DEFAULT ''")
 
     def _migrate_event_key_composite_pk(self, cur: sqlite3.Cursor) -> None:
         """Migration: change PRIMARY KEY from (event_key) to (event_key, bot_id).
@@ -1666,22 +1674,24 @@ class CanonicalHistoryStore:
         account_id: str,
         target: str,
         message_text: str,
+        thread_id: str = "",
     ) -> bool:
         if not event_key or not channel:
             return False
         text = (message_text or "").strip()
         if not text:
             return False
+        tid = (thread_id or "").strip()
         with self._lock:
             cur = self._conn.cursor()
             cur.execute(
                 """
                 INSERT INTO mirror_outbox (
-                    event_key, channel, bot_id, account_id, target, message_text
-                ) VALUES (?, ?, ?, ?, ?, ?)
+                    event_key, channel, bot_id, account_id, target, message_text, thread_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(event_key, channel, target) DO NOTHING
                 """,
-                (str(event_key), channel, bot_id, account_id, target, text),
+                (str(event_key), channel, bot_id, account_id, target, text, tid),
             )
             inserted = cur.rowcount > 0
             self._conn.commit()
@@ -1694,7 +1704,7 @@ class CanonicalHistoryStore:
             rows = cur.execute(
                 """
                 SELECT outbox_id, channel, bot_id, account_id, target,
-                       message_text, retry_count
+                       message_text, thread_id, retry_count
                 FROM mirror_outbox
                 WHERE status IN ('pending', 'retry')
                   AND next_attempt_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')

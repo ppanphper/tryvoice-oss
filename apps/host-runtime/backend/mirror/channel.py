@@ -42,9 +42,12 @@ class MirrorChannel(Protocol):
         bot_id: str,
         account_id: str,
         session: aiohttp.ClientSession,
+        thread_id: str = "",
     ) -> tuple[bool, str]:
         """Send a message to the external platform.
 
         Returns (success, error_message).
+        *thread_id* is an optional forum topic / thread identifier
+        (e.g. Telegram ``message_thread_id``).
         """
         ...

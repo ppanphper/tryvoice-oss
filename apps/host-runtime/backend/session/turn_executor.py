@@ -40,6 +40,17 @@ from backend.runtime.state import (
 from backend.voice.tts_registry import get_tts_provider
 from backend.voice.tts_utils import clean_for_tts
 
+
+def _resolve_mirror_thread_id(bot_id: str) -> str:
+    """Look up the VoiceSpace mirror thread_id for a bot (if configured)."""
+    try:
+        from backend.space.registry import get_mirror_config_for_bot
+
+        cfg = get_mirror_config_for_bot(bot_id)
+        return cfg.thread_id if cfg else ""
+    except Exception:
+        return ""
+
 # ============================================================
 # Module-level adapter (hot-swappable)
 # ============================================================
@@ -244,11 +255,13 @@ async def _process_streaming_turn(
     (FSM transitions), mirrors, and TTS.
     """
     user_icon = "\U0001f3a4" if source == "audio" else "\u2328\ufe0f"
+    _mirror_tid = _resolve_mirror_thread_id(bot_id)
     get_mirror_manager().enqueue(
         bot_id=bot_id,
         account_id=config["accountId"],
         event_key=hashlib.sha1(f"{trace_id}|user".encode("utf-8")).hexdigest(),
         message_text=f"{user_icon} {user_text}",
+        thread_id=_mirror_tid,
     )
 
     _exclude_q = getattr(ws_send, "push_queue", None)
@@ -424,6 +437,7 @@ async def _process_streaming_turn(
             account_id=config["accountId"],
             event_key=hashlib.sha1(f"{trace_id}|assistant|mirror".encode("utf-8")).hexdigest(),
             message_text=display_reply,
+            thread_id=_mirror_tid,
         )
 
     # Send TTS for the complete reply (non-streaming fallback)
@@ -497,11 +511,13 @@ async def _process_non_streaming_turn(
             intermediate_task.cancel()
 
     user_icon = "\U0001f3a4" if source == "audio" else "\u2328\ufe0f"
+    _mirror_tid = _resolve_mirror_thread_id(bot_id)
     get_mirror_manager().enqueue(
         bot_id=bot_id,
         account_id=config["accountId"],
         event_key=hashlib.sha1(f"{trace_id}|user".encode("utf-8")).hexdigest(),
         message_text=f"{user_icon} {user_text}",
+        thread_id=_mirror_tid,
     )
 
     if not reply:
@@ -535,6 +551,7 @@ async def _process_non_streaming_turn(
             account_id=config["accountId"],
             event_key=hashlib.sha1(f"{trace_id}|assistant|mirror".encode("utf-8")).hexdigest(),
             message_text=display_reply,
+            thread_id=_mirror_tid,
         )
 
     assistant_event_key = hashlib.sha1(f"{trace_id}|assistant".encode("utf-8")).hexdigest()
